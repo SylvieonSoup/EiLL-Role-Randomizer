@@ -232,7 +232,7 @@
       line-height: 1.25;
     }
 
-    tbody tr.selected td.player-cell {
+    tbody tr.selected td.pokemon-cell {
       font-weight: 700;
       color: #1e3a8a;
     }
@@ -336,7 +336,7 @@
     </header>
 
     <section id="countsBar" class="counts-bar">
-      Players: 12 &nbsp;|&nbsp; Prosecutor: 0 &nbsp;|&nbsp; Attorney: 0 &nbsp;|&nbsp; Juror: 0
+      Pokemon: 12 &nbsp;|&nbsp; Prosecutor: 0 &nbsp;|&nbsp; Attorney: 0 &nbsp;|&nbsp; Juror: 0
     </section>
 
     <div id="statusMsg" class="status-msg hidden"></div>
@@ -345,11 +345,11 @@
       <table>
         <thead>
           <tr>
-            <th>Player</th>
+            <th>Pokemon</th>
             <th class="role-col">Role</th>
           </tr>
         </thead>
-        <tbody id="playersTableBody">
+        <tbody id="pokemonTableBody">
         </tbody>
       </table>
     </div>
@@ -381,19 +381,19 @@
       const STORAGE_KEY = 'eill_role_randomizer_state';
       const ROLES = ['Prosecutor', 'Attorney', 'Juror'];
       const NON_JUROR_ROLES = ['Prosecutor', 'Attorney'];
-      const DEFAULT_PLAYERS = [
-        'Kraken',
-        'Crayscent',
-        'Derppudding',
-        'Zoruichi',
-        'Scizorian',
-        'Mewvally',
-        'Saber',
-        'Darkside',
-        'Bobross',
-        'Sourlich',
-        'Goobah',
-        'Yaoigrave',
+      const DEFAULT_POKEMON = [
+        'Archaludon',
+        'Armarouge',
+        'Bellibolt',
+        'Blaziken',
+        'Ceruledge',
+        'Farigiraf',
+        'Gholdengo',
+        'Glimmora',
+        'Golisopod',
+        'Meganium',
+        'Sableye',
+        'Tapu Koko',
       ];
 
       const ROLE_STYLES = {
@@ -404,17 +404,17 @@
 
       let state = {
         turn: 0,
-        players: [...DEFAULT_PLAYERS],
+        pokemon: [...DEFAULT_POKEMON],
         roles: {},
       };
-      let selectedPlayer = null;
+      let selectedPokemon = null;
       let statusTimeout = null;
       let modalConfirmCallback = null;
 
       const turnHeading = document.getElementById('turnHeading');
       const countsBar = document.getElementById('countsBar');
       const statusMsg = document.getElementById('statusMsg');
-      const tableBody = document.getElementById('playersTableBody');
+      const tableBody = document.getElementById('pokemonTableBody');
       const nextTurnBtn = document.getElementById('nextTurnBtn');
       const eliminateBtn = document.getElementById('eliminateBtn');
       const resetBtn = document.getElementById('resetBtn');
@@ -457,11 +457,12 @@
           const raw = localStorage.getItem(STORAGE_KEY);
           if (!raw) return false;
           const parsed = JSON.parse(raw);
+          const roster = Array.isArray(parsed?.pokemon) ? parsed.pokemon : parsed?.players;
           if (
             typeof parsed !== 'object' ||
             parsed === null ||
-            !Array.isArray(parsed.players) ||
-            parsed.players.length === 0 ||
+            !Array.isArray(roster) ||
+            roster.length === 0 ||
             typeof parsed.roles !== 'object' ||
             parsed.roles === null
           ) {
@@ -469,7 +470,7 @@
           }
           state = {
             turn: Number.isInteger(parsed.turn) ? parsed.turn : 0,
-            players: parsed.players.map(String),
+            pokemon: roster.map(String),
             roles: Object.fromEntries(
               Object.entries(parsed.roles).map(([k, v]) => [String(k), String(v)])
             ),
@@ -494,11 +495,11 @@
         const newRoles = {};
         const isSubsequent = state.turn > 0;
 
-        for (const player of state.players) {
-          if (isSubsequent && state.roles[player] === 'Juror') {
-            newRoles[player] = pickRandom(NON_JUROR_ROLES);
+        for (const mon of state.pokemon) {
+          if (isSubsequent && state.roles[mon] === 'Juror') {
+            newRoles[mon] = pickRandom(NON_JUROR_ROLES);
           } else {
-            newRoles[player] = pickRandom(ROLES);
+            newRoles[mon] = pickRandom(ROLES);
           }
         }
 
@@ -510,38 +511,38 @@
 
       function render() {
         turnHeading.textContent = `Turn ${state.turn}`;
-        eliminateBtn.disabled = !selectedPlayer;
+        eliminateBtn.disabled = !selectedPokemon;
 
         const counts = { Prosecutor: 0, Attorney: 0, Juror: 0 };
-        for (const player of state.players) {
-          const role = state.roles[player];
+        for (const mon of state.pokemon) {
+          const role = state.roles[mon];
           if (role in counts) counts[role] += 1;
         }
 
         countsBar.innerHTML =
-          `Players: ${state.players.length} &nbsp;|&nbsp; ` +
+          `Pokemon: ${state.pokemon.length} &nbsp;|&nbsp; ` +
           `Prosecutor: ${counts.Prosecutor} &nbsp;|&nbsp; ` +
           `Attorney: ${counts.Attorney} &nbsp;|&nbsp; ` +
           `Juror: ${counts.Juror}`;
 
         tableBody.innerHTML = '';
 
-        for (const player of state.players) {
-          const role = state.roles[player] || '';
+        for (const mon of state.pokemon) {
+          const role = state.roles[mon] || '';
           const style = ROLE_STYLES[role] || { bg: '#f1f5f9', text: '#334155', border: '#cbd5e1' };
-          const isSelected = selectedPlayer === player;
+          const isSelected = selectedPokemon === mon;
 
           const tr = document.createElement('tr');
           if (isSelected) tr.classList.add('selected');
 
           tr.addEventListener('click', () => {
-            selectedPlayer = selectedPlayer === player ? null : player;
+            selectedPokemon = selectedPokemon === mon ? null : mon;
             render();
           });
 
-          const tdPlayer = document.createElement('td');
-          tdPlayer.className = 'player-cell';
-          tdPlayer.textContent = player;
+          const tdPokemon = document.createElement('td');
+          tdPokemon.className = 'pokemon-cell';
+          tdPokemon.textContent = mon;
 
           const tdRole = document.createElement('td');
           tdRole.className = 'role-cell';
@@ -554,7 +555,7 @@
           pill.textContent = role;
 
           tdRole.appendChild(pill);
-          tr.appendChild(tdPlayer);
+          tr.appendChild(tdPokemon);
           tr.appendChild(tdRole);
           tableBody.appendChild(tr);
         }
@@ -565,24 +566,24 @@
       });
 
       eliminateBtn.addEventListener('click', () => {
-        if (!selectedPlayer) {
-          showStatus('Select a player row first.');
+        if (!selectedPokemon) {
+          showStatus('Select a Pokemon row first.');
           return;
         }
-        if (state.players.length <= 1) {
-          showStatus('At least one player must remain.');
+        if (state.pokemon.length <= 1) {
+          showStatus('At least one Pokemon must remain.');
           return;
         }
 
-        const target = selectedPlayer;
+        const target = selectedPokemon;
         openModal({
-          title: 'Eliminate Player',
-          body: `Eliminate ${target}? This removes them from the roster without rerolling the current turn.`,
+          title: 'Eliminate Pokemon',
+          body: `Eliminate ${target}? This removes it from the roster without rerolling the current turn.`,
           confirmText: 'Eliminate',
           onConfirm: () => {
-            state.players = state.players.filter((p) => p !== target);
+            state.pokemon = state.pokemon.filter((p) => p !== target);
             delete state.roles[target];
-            selectedPlayer = null;
+            selectedPokemon = null;
             saveState();
             render();
           },
@@ -592,15 +593,15 @@
       resetBtn.addEventListener('click', () => {
         openModal({
           title: 'Reset Game',
-          body: 'Restore all 12 default players, clear saved roles, and roll a fresh Turn 1?',
+          body: 'Restore all 12 default Pokemon, clear saved roles, and roll a fresh Turn 1?',
           confirmText: 'Reset',
           onConfirm: () => {
             state = {
               turn: 0,
-              players: [...DEFAULT_PLAYERS],
+              pokemon: [...DEFAULT_POKEMON],
               roles: {},
             };
-            selectedPlayer = null;
+            selectedPokemon = null;
             randomizeRoles();
           },
         });

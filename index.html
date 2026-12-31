@@ -1,0 +1,633 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>EiLL Role Randomizer</title>
+  <style>
+    :root {
+      --sylveon-pink: #f8a8c4;
+      --sylveon-pink-light: #fde8ef;
+      --sylveon-pink-dark: #c04875;
+      --sylveon-pink-deep: #8f2d56;
+      --sylveon-blue: #93c5fd;
+      --sylveon-blue-light: #e0f2fe;
+      --sylveon-blue-dark: #1d4ed8;
+      --sylveon-cream: #fffaf0;
+      --sylveon-cream-border: #f3d5e0;
+      --text-main: #4a2c3d;
+      --text-muted: #7d586c;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      height: 100dvh;
+      overflow: hidden;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      color: var(--text-main);
+      background: linear-gradient(180deg, #fde8ef 0%, #fffaf0 50%, #e0f2fe 100%);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 0.6rem;
+      padding: 0.75rem;
+    }
+
+    .page-title {
+      flex-shrink: 0;
+      font-size: 1.2rem;
+      font-weight: 800;
+      color: var(--sylveon-pink-deep);
+      letter-spacing: -0.02em;
+      text-align: center;
+    }
+
+    .card {
+      width: 100%;
+      max-width: 29rem;
+      max-height: calc(100% - 2.2rem);
+      display: flex;
+      flex-direction: column;
+      background-color: var(--sylveon-cream);
+      border-radius: 1rem;
+      border: 2px solid var(--sylveon-pink);
+      box-shadow: 0 10px 24px rgba(192, 72, 117, 0.14);
+      overflow: hidden;
+    }
+
+    .card-header {
+      flex-shrink: 0;
+      padding: 0.65rem 0.95rem;
+      border-bottom: 1px solid var(--sylveon-cream-border);
+      background: linear-gradient(to right, rgba(248, 168, 196, 0.22), rgba(147, 197, 253, 0.16));
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem;
+    }
+
+    .turn-heading {
+      font-size: 1.05rem;
+      font-weight: 700;
+      color: var(--sylveon-pink-deep);
+      letter-spacing: -0.01em;
+    }
+
+    .btn-group {
+      display: flex;
+      align-items: center;
+      gap: 0.375rem;
+    }
+
+    button {
+      font-family: inherit;
+      font-size: 0.8rem;
+      font-weight: 600;
+      padding: 0.35rem 0.65rem;
+      border-radius: 0.625rem;
+      border: 1px solid transparent;
+      cursor: pointer;
+      transition: background-color 0.15s ease, border-color 0.15s ease, transform 0.1s ease, opacity 0.15s ease;
+    }
+
+    button:active:not(:disabled) {
+      transform: scale(0.97);
+    }
+
+    .btn-primary {
+      background-color: var(--sylveon-pink-dark);
+      color: #ffffff;
+    }
+
+    .btn-primary:hover {
+      background-color: #ab3c66;
+    }
+
+    .btn-danger {
+      background-color: var(--sylveon-pink-light);
+      color: var(--sylveon-pink-deep);
+      border-color: var(--sylveon-pink);
+    }
+
+    .btn-danger:hover:not(:disabled) {
+      background-color: #fbd0df;
+    }
+
+    .btn-danger:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .btn-secondary {
+      background-color: #ffffff;
+      color: var(--text-main);
+      border-color: var(--sylveon-blue);
+    }
+
+    .btn-secondary:hover {
+      background-color: var(--sylveon-blue-light);
+    }
+
+    .counts-bar {
+      flex-shrink: 0;
+      padding: 0.45rem 0.95rem;
+      background-color: #ffffff;
+      border-bottom: 1px solid var(--sylveon-cream-border);
+      font-size: 0.775rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+      overflow-x: auto;
+    }
+
+    .status-msg {
+      flex-shrink: 0;
+      padding: 0.4rem 0.95rem;
+      font-size: 0.75rem;
+      font-weight: 600;
+      background-color: var(--sylveon-blue-light);
+      color: var(--sylveon-blue-dark);
+      border-bottom: 1px solid var(--sylveon-blue);
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    .table-wrap {
+      flex: 1 1 auto;
+      min-height: 0;
+      overflow: auto;
+      scrollbar-width: thin;
+      scrollbar-color: var(--sylveon-pink) transparent;
+    }
+
+    .table-wrap::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+
+    .table-wrap::-webkit-scrollbar-thumb {
+      background-color: var(--sylveon-pink);
+      border-radius: 9999px;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      text-align: left;
+    }
+
+    thead th {
+      position: sticky;
+      top: 0;
+      z-index: 1;
+      background-color: #fdf1f5;
+      border-bottom: 1px solid var(--sylveon-cream-border);
+      padding: 0.45rem 0.95rem;
+      font-size: 0.7rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-muted);
+    }
+
+    th.role-col {
+      text-align: center;
+      width: 8rem;
+    }
+
+    tbody tr {
+      border-bottom: 1px solid #f7e6ec;
+      cursor: pointer;
+      transition: background-color 0.12s ease;
+    }
+
+    tbody tr:last-child {
+      border-bottom: none;
+    }
+
+    tbody tr:hover {
+      background-color: var(--sylveon-pink-light);
+    }
+
+    tbody tr.selected {
+      background-color: #e6f0ff;
+      box-shadow: inset 3px 0 0 var(--sylveon-blue);
+    }
+
+    td {
+      padding: 0.36rem 0.95rem;
+      font-size: 0.84rem;
+      font-weight: 500;
+      color: var(--text-main);
+      line-height: 1.25;
+    }
+
+    tbody tr.selected td.player-cell {
+      font-weight: 700;
+      color: #1e3a8a;
+    }
+
+    td.role-cell {
+      text-align: center;
+    }
+
+    .role-pill {
+      display: inline-block;
+      min-width: 5.5rem;
+      padding: 0.16rem 0.6rem;
+      border-radius: 9999px;
+      font-size: 0.7rem;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+      border: 1px solid transparent;
+    }
+
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      background-color: rgba(74, 44, 61, 0.4);
+      backdrop-filter: blur(2px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 1rem;
+    }
+
+    .modal-card {
+      width: 100%;
+      max-width: 22rem;
+      background-color: var(--sylveon-cream);
+      border-radius: 1rem;
+      border: 2px solid var(--sylveon-pink);
+      box-shadow: 0 20px 40px rgba(74, 44, 61, 0.22);
+      padding: 1.1rem;
+    }
+
+    .modal-title {
+      font-size: 1rem;
+      font-weight: 700;
+      color: var(--sylveon-pink-deep);
+      margin-bottom: 0.4rem;
+    }
+
+    .modal-body {
+      font-size: 0.85rem;
+      color: var(--text-muted);
+      line-height: 1.45;
+      margin-bottom: 1rem;
+    }
+
+    .modal-actions {
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 0.5rem;
+    }
+
+    @media (max-height: 620px) {
+      body {
+        padding: 0.4rem;
+        gap: 0.4rem;
+      }
+      .page-title {
+        font-size: 1.05rem;
+      }
+      td {
+        padding: 0.26rem 0.8rem;
+        font-size: 0.8rem;
+      }
+      .role-pill {
+        padding: 0.12rem 0.5rem;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <h1 class="page-title">Sylvieon's EiLL Role Randomizer</h1>
+
+  <main class="card">
+
+    <header class="card-header">
+      <h2 id="turnHeading" class="turn-heading">Turn 1</h2>
+
+      <div class="btn-group">
+        <button id="nextTurnBtn" type="button" class="btn-primary">
+          Next Turn
+        </button>
+        <button id="eliminateBtn" type="button" class="btn-danger" disabled>
+          Eliminate
+        </button>
+        <button id="resetBtn" type="button" class="btn-secondary">
+          Reset
+        </button>
+      </div>
+    </header>
+
+    <section id="countsBar" class="counts-bar">
+      Players: 12 &nbsp;|&nbsp; Prosecutor: 0 &nbsp;|&nbsp; Attorney: 0 &nbsp;|&nbsp; Juror: 0
+    </section>
+
+    <div id="statusMsg" class="status-msg hidden"></div>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Player</th>
+            <th class="role-col">Role</th>
+          </tr>
+        </thead>
+        <tbody id="playersTableBody">
+        </tbody>
+      </table>
+    </div>
+  </main>
+
+  <div
+    id="modalOverlay"
+    class="modal-overlay hidden"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="modalTitle"
+  >
+    <div class="modal-card">
+      <h2 id="modalTitle" class="modal-title">Confirm Action</h2>
+      <p id="modalBody" class="modal-body"></p>
+      <div class="modal-actions">
+        <button id="modalCancelBtn" type="button" class="btn-secondary">
+          Cancel
+        </button>
+        <button id="modalConfirmBtn" type="button" class="btn-primary">
+          Confirm
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (() => {
+      const STORAGE_KEY = 'eill_role_randomizer_state';
+      const ROLES = ['Prosecutor', 'Attorney', 'Juror'];
+      const NON_JUROR_ROLES = ['Prosecutor', 'Attorney'];
+      const DEFAULT_PLAYERS = [
+        'Kraken',
+        'Crayscent',
+        'Derppudding',
+        'Zoruichi',
+        'Scizorian',
+        'Mewvally',
+        'Saber',
+        'Darkside',
+        'Bobross',
+        'Sourlich',
+        'Goobah',
+        'Yaoigrave',
+      ];
+
+      const ROLE_STYLES = {
+        Prosecutor: { bg: '#fbd4e3', text: '#8f2d56', border: '#f49cbb' },
+        Attorney: { bg: '#dbeafe', text: '#1e40af', border: '#93c5fd' },
+        Juror: { bg: '#fff3d6', text: '#854d0e', border: '#f5d08a' },
+      };
+
+      let state = {
+        turn: 0,
+        players: [...DEFAULT_PLAYERS],
+        roles: {},
+      };
+      let selectedPlayer = null;
+      let statusTimeout = null;
+      let modalConfirmCallback = null;
+
+      const turnHeading = document.getElementById('turnHeading');
+      const countsBar = document.getElementById('countsBar');
+      const statusMsg = document.getElementById('statusMsg');
+      const tableBody = document.getElementById('playersTableBody');
+      const nextTurnBtn = document.getElementById('nextTurnBtn');
+      const eliminateBtn = document.getElementById('eliminateBtn');
+      const resetBtn = document.getElementById('resetBtn');
+
+      const modalOverlay = document.getElementById('modalOverlay');
+      const modalTitle = document.getElementById('modalTitle');
+      const modalBody = document.getElementById('modalBody');
+      const modalCancelBtn = document.getElementById('modalCancelBtn');
+      const modalConfirmBtn = document.getElementById('modalConfirmBtn');
+
+      function pickRandom(list) {
+        return list[Math.floor(Math.random() * list.length)];
+      }
+
+      function showStatus(message) {
+        clearTimeout(statusTimeout);
+        statusMsg.textContent = message;
+        statusMsg.classList.remove('hidden');
+        statusTimeout = setTimeout(() => {
+          statusMsg.classList.add('hidden');
+        }, 3200);
+      }
+
+      function openModal({ title, body, confirmText = 'Confirm', onConfirm }) {
+        modalTitle.textContent = title;
+        modalBody.textContent = body;
+        modalConfirmBtn.textContent = confirmText;
+        modalConfirmCallback = onConfirm;
+        modalOverlay.classList.remove('hidden');
+        modalConfirmBtn.focus();
+      }
+
+      function closeModal() {
+        modalOverlay.classList.add('hidden');
+        modalConfirmCallback = null;
+      }
+
+      function loadState() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) return false;
+          const parsed = JSON.parse(raw);
+          if (
+            typeof parsed !== 'object' ||
+            parsed === null ||
+            !Array.isArray(parsed.players) ||
+            parsed.players.length === 0 ||
+            typeof parsed.roles !== 'object' ||
+            parsed.roles === null
+          ) {
+            return false;
+          }
+          state = {
+            turn: Number.isInteger(parsed.turn) ? parsed.turn : 0,
+            players: parsed.players.map(String),
+            roles: Object.fromEntries(
+              Object.entries(parsed.roles).map(([k, v]) => [String(k), String(v)])
+            ),
+          };
+          return true;
+        } catch (err) {
+          console.error('Failed to load state from localStorage:', err);
+          return false;
+        }
+      }
+
+      function saveState() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        } catch (err) {
+          console.error('Failed to save state to localStorage:', err);
+          showStatus('Could not save state to localStorage.');
+        }
+      }
+
+      function randomizeRoles() {
+        const newRoles = {};
+        const isSubsequent = state.turn > 0;
+
+        for (const player of state.players) {
+          if (isSubsequent && state.roles[player] === 'Juror') {
+            newRoles[player] = pickRandom(NON_JUROR_ROLES);
+          } else {
+            newRoles[player] = pickRandom(ROLES);
+          }
+        }
+
+        state.roles = newRoles;
+        state.turn += 1;
+        saveState();
+        render();
+      }
+
+      function render() {
+        turnHeading.textContent = `Turn ${state.turn}`;
+        eliminateBtn.disabled = !selectedPlayer;
+
+        const counts = { Prosecutor: 0, Attorney: 0, Juror: 0 };
+        for (const player of state.players) {
+          const role = state.roles[player];
+          if (role in counts) counts[role] += 1;
+        }
+
+        countsBar.innerHTML =
+          `Players: ${state.players.length} &nbsp;|&nbsp; ` +
+          `Prosecutor: ${counts.Prosecutor} &nbsp;|&nbsp; ` +
+          `Attorney: ${counts.Attorney} &nbsp;|&nbsp; ` +
+          `Juror: ${counts.Juror}`;
+
+        tableBody.innerHTML = '';
+
+        for (const player of state.players) {
+          const role = state.roles[player] || '';
+          const style = ROLE_STYLES[role] || { bg: '#f1f5f9', text: '#334155', border: '#cbd5e1' };
+          const isSelected = selectedPlayer === player;
+
+          const tr = document.createElement('tr');
+          if (isSelected) tr.classList.add('selected');
+
+          tr.addEventListener('click', () => {
+            selectedPlayer = selectedPlayer === player ? null : player;
+            render();
+          });
+
+          const tdPlayer = document.createElement('td');
+          tdPlayer.className = 'player-cell';
+          tdPlayer.textContent = player;
+
+          const tdRole = document.createElement('td');
+          tdRole.className = 'role-cell';
+
+          const pill = document.createElement('span');
+          pill.className = 'role-pill';
+          pill.style.backgroundColor = style.bg;
+          pill.style.color = style.text;
+          pill.style.borderColor = style.border;
+          pill.textContent = role;
+
+          tdRole.appendChild(pill);
+          tr.appendChild(tdPlayer);
+          tr.appendChild(tdRole);
+          tableBody.appendChild(tr);
+        }
+      }
+
+      nextTurnBtn.addEventListener('click', () => {
+        randomizeRoles();
+      });
+
+      eliminateBtn.addEventListener('click', () => {
+        if (!selectedPlayer) {
+          showStatus('Select a player row first.');
+          return;
+        }
+        if (state.players.length <= 1) {
+          showStatus('At least one player must remain.');
+          return;
+        }
+
+        const target = selectedPlayer;
+        openModal({
+          title: 'Eliminate Player',
+          body: `Eliminate ${target}? This removes them from the roster without rerolling the current turn.`,
+          confirmText: 'Eliminate',
+          onConfirm: () => {
+            state.players = state.players.filter((p) => p !== target);
+            delete state.roles[target];
+            selectedPlayer = null;
+            saveState();
+            render();
+          },
+        });
+      });
+
+      resetBtn.addEventListener('click', () => {
+        openModal({
+          title: 'Reset Game',
+          body: 'Restore all 12 default players, clear saved roles, and roll a fresh Turn 1?',
+          confirmText: 'Reset',
+          onConfirm: () => {
+            state = {
+              turn: 0,
+              players: [...DEFAULT_PLAYERS],
+              roles: {},
+            };
+            selectedPlayer = null;
+            randomizeRoles();
+          },
+        });
+      });
+
+      modalCancelBtn.addEventListener('click', closeModal);
+      modalConfirmBtn.addEventListener('click', () => {
+        const fn = modalConfirmCallback;
+        closeModal();
+        if (typeof fn === 'function') fn();
+      });
+      modalOverlay.addEventListener('click', (e) => {
+        if (e.target === modalOverlay) closeModal();
+      });
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && !modalOverlay.classList.contains('hidden')) {
+          closeModal();
+        }
+      });
+
+      const hasSaved = loadState();
+      if (!hasSaved || state.turn === 0 || Object.keys(state.roles).length === 0) {
+        randomizeRoles();
+      } else {
+        render();
+      }
+    })();
+  </script>
+</body>
+</html>
